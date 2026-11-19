@@ -6,7 +6,7 @@ __pycache__/
 **/__pycache__/
 .pytest_cache/
 data/
+!app/data/
+app/data/*
+!app/data/*.py
 models/
-venv
-__pycache__
-.env
