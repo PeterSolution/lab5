@@ -1,0 +1,6 @@
+python-dotenv
+pytest
+numpy
+pandas
+scikit-learn
+joblib
