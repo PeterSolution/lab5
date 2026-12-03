@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/petersolution/lab5ium-train:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/PeterSolution/lab5
+
+  test:
+    needs: build-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/petersolution/lab5ium-train:${{ github.sha }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .venv
+          key: ${{ runner.os }}-py311-${{ hashFiles('requirements.txt') }}
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          ./.venv/bin/python -m pip install -r requirements.txt
+      - name: Run tests
+        run: ./.venv/bin/python -m pytest app/data/test.py
+      - name: Prepare training data
+        run: python app/data/csvPrep.py
+      - name: Train model
+        run: ./.venv/bin/python app/data/train.py
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: models/model.pkl
+          if-no-files-found: error
+          retention-days: 7
