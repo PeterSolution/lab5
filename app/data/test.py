@@ -53,6 +53,3 @@ def test_load_data_returns_dataframe(tmp_path):
     result = load_data(str(path))
     assert isinstance(result, pd.DataFrame)
     assert len(result) == 10
-
-def test_ci_intentional_failure():
-    assert False, "celowy blad do demonstracji CI"
